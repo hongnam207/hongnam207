@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate profile README
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          text = Path('README.md').read_text(encoding='utf8')
+          if not re.sub(r'<!--.*?-->', '', text, flags=re.S).strip():
+              raise SystemExit('Empty profile')
+          if re.search(r'^(<<<<<<< |=======|>>>>>>> )', text, re.M):
+              raise SystemExit('Unresolved conflict markers')
+          PY
